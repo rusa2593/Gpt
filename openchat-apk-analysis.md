@@ -46,3 +46,22 @@ This environment currently lacks Android reverse-engineering/build tools such as
 2. Trace the app's ad initialization and placements (not merely SDK library code).
 3. Identify which limits are enforced locally and which are enforced by the service.
 4. If the developer permits modification, make a minimal separate test build, sign it with a new key, and test installation and core chat flows.
+
+
+## Additional app-owned class inventory (DEX descriptor scan)
+
+A second pass scanned class descriptors in the two primary DEX files and separated the app's package namespace from third-party SDK namespaces. This is stronger than SDK-string presence, but still does not establish which methods execute at runtime.
+
+App-owned classes relevant to further review include:
+- Startup ad flow: `page/splash/OpenAdActivity`
+- Chat screen and state: `page/chat/ChatActivity`, `ChatViewModel`, `ChatDelegate`
+- Main screen: `page/main/MainActivity`, `MainViewModel`
+- In-app purchase UI/state: `page/iap/IapActivity`, `IapViewModel`, `BaseIapViewModel`
+- Premium presentation: `page/premium/PremiumFeaturesActivity`
+- Web/native chat bridge: `chatweb/bridge/ChatWebBridge` and protocol classes, including `NativeToWeb$ShowLimit`
+- App initialization: `AppApplication`
+
+The DEX class inventory also contains multiple feature delegates whose names indicate premium-associated functionality (e.g. web analysis/search, YouTube summary, image tools, document tools). This is a naming-level observation, not proof of the exact server entitlement rule.
+
+## Current outcome
+This additional pass identified promising app-owned investigation targets rather than just SDK classes. However, without a DEX disassembler and Android build/signing tools in this runtime, I cannot responsibly make a bytecode patch, rebuild the split APKM, or verify a working install. No altered APK has been produced.
