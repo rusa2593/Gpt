@@ -1,4 +1,4 @@
-# Open Chat APKM — preliminary static inventory
+# Open Chat APKM — static inventory and next analysis steps
 
 This repository contains an analysis note only. It does **not** redistribute the APK or claim to be a modified app.
 
@@ -11,17 +11,38 @@ This repository contains an analysis note only. It does **not** redistribute the
 - APKM archive size: 41,643,488 bytes
 - SHA-256 of uploaded APKM: `503df332bc4f1bb266940e2113c99d6852fdd9d9adb0d95aa39f82a5cdb22475`
 
-## Container contents
-The APKM is a ZIP-based bundle containing `base.apk`, architecture-specific APK splits, density splits, APKMirror metadata, and installer URL metadata.
+## Files extracted
+The APKM is a ZIP-based bundle containing `base.apk`, architecture-specific APK splits, density splits, APKMirror metadata, and installer URL metadata. The main APK contains three DEX files:
+- `classes.dex`
+- `classes2.dex`
+- `assets/audience_network/classes.dex` (Facebook/Meta Audience Network code)
 
-## Preliminary notes
-Earlier string/structure inspection indicated Google Play Billing integration, subscription-related API strings, and several advertising SDK references. These observations are preliminary: strings and SDK presence do not prove which ad calls are active or which entitlement checks can be safely changed. A complete manifest decode, bytecode review, and runtime testing would be needed for stronger conclusions.
+The DEX files were extracted and scanned for strings. This is a static string inventory, **not** a full decompilation or runtime test.
+
+## Confirmed strings / indicators from the APK
+- Google Mobile Ads / AdMob integration indicators, including an AdMob manifest warning.
+- Meta/Facebook Audience Network classes and ad formats (banner, interstitial, rewarded).
+- Pangle SDK indicators and ad placement/loading error strings.
+- InMobi SDK classes and ad-related strings.
+- Google Play Billing API symbols and subscription offer details.
+- App-related entitlement/error strings such as `ERROR_CODE_PREMIUM_ACCOUNT_REQUIRED` and `ERROR_CODE_SKIP_LIMIT_REACHED`.
+- Subscription-related backend URL strings were previously found:
+  - `https://gpay.rotech.dev/api/v1/android/ack`
+  - `https://gpay.rotech.dev/api/v4/user/subscription/info`
+
+SDK presence and strings do not prove every network/ad feature is active, nor do they identify the precise app-owned call sites. Backend endpoint names are not proof of their full behavior.
+
+## Interpretation
+The package contains several ad SDKs and billing/subscription-related code. A reliable ad-removal patch would require tracing app-owned initialization and placements, distinguishing those from SDK internals, then building and testing a separately signed APK. A client-side change would not grant a server-side Premium entitlement.
 
 ## Safety and scope
 No original APK was modified. This note does not include patched binaries, license bypasses, spoofed purchase acknowledgements, or instructions to forge Premium entitlements. The APK is a third-party copyrighted application; this public repository intentionally does not host or redistribute its binary.
 
-## Next technical steps
-1. Decode the Android manifest and inspect app-owned code separately from third-party SDK code.
-2. Trace ad SDK initialization and app-owned ad placement calls.
-3. Identify client-side UI gates versus server-side subscription checks.
-4. Test any developer-authorized changes on a separate build, without altering the original artifact.
+## Tooling limitation
+This environment currently lacks Android reverse-engineering/build tools such as JADX, apktool, aapt/aapt2, and apksigner. Therefore, a manifest decode, method-level bytecode review, APK rebuild, signing, and device test have not been performed.
+
+## Recommended next steps
+1. Use JADX/apktool in a local Android reverse-engineering environment to decode the manifest and inspect app-owned classes.
+2. Trace the app's ad initialization and placements (not merely SDK library code).
+3. Identify which limits are enforced locally and which are enforced by the service.
+4. If the developer permits modification, make a minimal separate test build, sign it with a new key, and test installation and core chat flows.
